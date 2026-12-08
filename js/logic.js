@@ -77,6 +77,16 @@
     return item.sets + ' 組 × ' + (ex.perSide ? '每邊 ' : '') + amount + unit;
   }
 
+  /** 示意動畫的節奏（一回合 6 秒）：1.5 秒抬起、停 1 秒、3 秒慢放、預備 0.5 秒。t：0=起始、1=最高點。 */
+  function repPhase(sec) {
+    var s = ((sec % 6) + 6) % 6;
+    var ease = function (x) { return x * x * (3 - 2 * x); };
+    if (s < 1.5) return { t: ease(s / 1.5), label: '抬起 Up' };
+    if (s < 2.5) return { t: 1, label: '停住 Hold' };
+    if (s < 5.5) return { t: 1 - ease((s - 2.5) / 3), label: '慢慢放 Lower slowly' };
+    return { t: 0, label: '預備 Ready' };
+  }
+
   root.Logic = { localDateStr: localDateStr, parseDate: parseDate, addDays: addDays, weekStartOf: weekStartOf, show: show,
-    dayInfo: dayInfo, resolveTemplate: resolveTemplate, itemSeconds: itemSeconds, planSeconds: planSeconds, doseText: doseText };
+    dayInfo: dayInfo, resolveTemplate: resolveTemplate, itemSeconds: itemSeconds, planSeconds: planSeconds, doseText: doseText, repPhase: repPhase };
 })(typeof window !== 'undefined' ? window : globalThis);

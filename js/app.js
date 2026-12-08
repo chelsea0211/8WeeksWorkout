@@ -29,6 +29,39 @@
     return n;
   }
 
+  /** 展開時播放動圖；用時間戳算進度，收合或換日就停止。 */
+  function animate(details, fig, id) {
+    var holder = el('div');
+    holder.innerHTML = fig.innerHTML;
+    fig.textContent = '';
+    var label = el('p', '', 'art-label');
+    var btn = el('button', '', 'ghost art-btn');
+    btn.type = 'button';
+    fig.appendChild(holder);
+    fig.appendChild(label);
+    fig.appendChild(btn);
+
+    var playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var elapsed = 0, last = null, frame = null;
+    function setButton() { btn.textContent = playing ? '暫停 / Pause' : '播放 / Play'; }
+    function tick(now) {
+      if (!details.open || !details.isConnected) { frame = null; return; }
+      if (playing) {
+        if (last !== null) elapsed += (now - last) / 1000;
+        var p = Logic.repPhase(elapsed);
+        holder.innerHTML = Art.svg(id, p.t);
+        label.textContent = p.label;
+      }
+      last = now;
+      frame = requestAnimationFrame(tick);
+    }
+    btn.onclick = function () { playing = !playing; setButton(); };
+    details.addEventListener('toggle', function () {
+      if (details.open && frame === null) { elapsed = 0; last = null; frame = requestAnimationFrame(tick); }
+    });
+    setButton();
+  }
+
   function exerciseRow(item) {
     var ex = Exercises.byId[item.exerciseId];
     var d = el('details', '', 'ex');
@@ -42,6 +75,7 @@
       var fig = el('div', '', 'art');
       fig.innerHTML = art; // 內容只來自 art.js 的固定圖
       d.appendChild(fig);
+      if (Art.isMoving(ex.id)) animate(d, fig, ex.id);
     }
     var ol = el('ol');
     ex.cues.forEach(function (c, i) {

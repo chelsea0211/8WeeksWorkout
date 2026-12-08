@@ -86,6 +86,12 @@ Object.entries(Plan.TEMPLATES).forEach(([key, t]) => {
 eq('課表動作都在動作庫', missing, []);
 eq('課表時間符合目標（±1.5 分）', offTime, []);
 
+// repPhase：示意動畫節奏
+eq('動畫起點', L.repPhase(0).t, 0);
+eq('動畫停在高點', L.repPhase(2), {t:1, label:'停住 Hold'});
+eq('動畫慢放中點', L.repPhase(4).t, 0.5);
+eq('動畫下一回合重來', L.repPhase(8), L.repPhase(2));
+
 const bad = results.filter(r => !r.pass);
 document.getElementById('summary').innerHTML = bad.length
   ? '<span class="bad">' + bad.length + ' 項失敗 / failed，共 ' + results.length + ' 項</span>'
