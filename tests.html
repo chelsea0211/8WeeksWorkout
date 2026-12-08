@@ -13,6 +13,7 @@
 <script src="js/logic.js"></script>
 <script src="js/exercises.js"></script>
 <script src="js/plan.js"></script>
+<script src="js/art.js"></script>
 <script>
 const results = [];
 function eq(name, actual, expected){
@@ -91,6 +92,10 @@ eq('動畫起點', L.repPhase(0).t, 0);
 eq('動畫停在高點', L.repPhase(2), {t:1, label:'停住 Hold'});
 eq('動畫慢放中點', L.repPhase(4).t, 0.5);
 eq('動畫下一回合重來', L.repPhase(8), L.repPhase(2));
+
+// 示意動圖：每個動作都有圖，各個進度都畫得出來
+eq('每個動作都有圖', Exercises.list.filter(e => !Art.svg(e.id)).map(e => e.id), []);
+eq('圖裡沒有壞數字', Exercises.list.filter(e => [0, 0.3, 0.5, 0.8, 1].some(t => /NaN|undefined/.test(Art.svg(e.id, t, 1) || ''))).map(e => e.id), []);
 
 const bad = results.filter(r => !r.pass);
 document.getElementById('summary').innerHTML = bad.length

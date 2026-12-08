@@ -48,9 +48,15 @@
       if (!details.open || !details.isConnected) { frame = null; return; }
       if (playing) {
         if (last !== null) elapsed += (now - last) / 1000;
-        var p = Logic.repPhase(elapsed);
-        holder.innerHTML = Art.svg(id, p.t);
-        label.textContent = p.label;
+        var loop = Art.loopSeconds(id);
+        if (loop) {
+          holder.innerHTML = Art.svg(id, (elapsed / loop) % 1, Math.floor(elapsed / loop));
+          label.textContent = '連續動作 Keep moving';
+        } else {
+          var p = Logic.repPhase(elapsed);
+          holder.innerHTML = Art.svg(id, p.t, Math.floor(elapsed / 6));
+          label.textContent = p.label;
+        }
       }
       last = now;
       frame = requestAnimationFrame(tick);
@@ -66,7 +72,7 @@
     var ex = Exercises.byId[item.exerciseId];
     var d = el('details', '', 'ex');
     var s = el('summary');
-    s.appendChild(el('span', ex.name + (Art.ids.indexOf(ex.id) >= 0 ? '（有圖）' : ''), 'ex-name'));
+    s.appendChild(el('span', ex.name, 'ex-name'));
     s.appendChild(el('span', Logic.doseText(item, ex), 'ex-dose'));
     s.appendChild(el('span', ex.nameEn, 'sub'));
     d.appendChild(s);
@@ -75,7 +81,7 @@
       var fig = el('div', '', 'art');
       fig.innerHTML = art; // 內容只來自 art.js 的固定圖
       d.appendChild(fig);
-      if (Art.isMoving(ex.id)) animate(d, fig, ex.id);
+      animate(d, fig, ex.id);
     }
     var ol = el('ol');
     ex.cues.forEach(function (c, i) {
