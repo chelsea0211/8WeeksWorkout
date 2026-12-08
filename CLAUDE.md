@@ -6,7 +6,7 @@
 - 純靜態網頁：index.html＋幾個 .js／.css，不用建置工具、不載入外部套件與外部圖片。介面中英雙語（繁體中文為主，英文並列）。
 - 部署：GitHub Pages（公開 repo）。後端：Google Apps Script＋Google 試算表。
 - **不使用 localStorage／sessionStorage／IndexedDB／cookie 存資料。** 所有動態資料（問卷、紀錄、週規劃、InBody、複測、回饋）只存 Google 試算表；前端只在記憶體持有狀態。
-- Apps Script 以 Script Properties 密碼保護：每次請求用 POST（text/plain）帶密碼；密碼不進網址、不進 repo、不寫在程式裡，頁面開啟時輸入，只留在記憶體。
+- Apps Script 以 Script Properties 密碼保護：每次請求用 POST（text/plain）帶密碼；密碼不進網址、不進 repo、不寫在程式裡，網頁只把它留在記憶體；免重複輸入一律交給瀏覽器的密碼管理員（使用者 2026-12-08 同意）。
 - 公開 repo 只能有：程式、動作庫、課表、示意圖、config.js（僅 Apps Script 網址）。**絕不提交**密碼、試算表 ID、個人資料、InBody 數據。
 
 ## 程式風格

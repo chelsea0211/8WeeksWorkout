@@ -142,25 +142,43 @@
     setMsg($('gateMsg'), '');
   }
 
-  $('gateForm').addEventListener('submit', async function (ev) {
-    ev.preventDefault();
+  /* 免重複輸入：只交給瀏覽器的密碼管理員保管，網頁本身不存任何東西。
+   * 支援的瀏覽器（Chrome、Edge）可自動登入；其他的靠密碼欄位自動填入。 */
+  var canRemember = !!(window.PasswordCredential && navigator.credentials);
+
+  async function signIn(password, fromManager) {
     var btn = $('gateBtn');
     btn.disabled = true;
     setMsg($('gateMsg'), '確認中… / Checking…');
-    Api.setPassword($('pw').value);
+    Api.setPassword(password);
     try {
       await Api.ping();
       $('pw').value = '';
       setMsg($('gateMsg'), '');
       enterApp();
       testConnection($('connStatus'));
+      if (canRemember && !fromManager) {
+        navigator.credentials.store(new PasswordCredential({ id: '8week', password: password })).catch(function () {});
+      }
     } catch (e) {
       Api.clearPassword();
       setMsg($('gateMsg'), Api.messageFor(e), 'err');
     } finally {
       btn.disabled = false;
     }
+  }
+
+  $('gateForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    signIn($('pw').value, false);
   });
+
+  // 開啟頁面時只自動試一次，避免舊密碼連續失敗導致鎖定
+  if (canRemember) {
+    navigator.credentials.get({ password: true, mediation: 'optional' }).then(function (cred) {
+      if (cred && cred.password && !Api.hasPassword()) signIn(cred.password, true);
+    }).catch(function () {});
+  }
 
   $('tabs').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-tab]');
@@ -174,6 +192,7 @@
 
   $('logout').addEventListener('click', function () {
     if (Api.pendingCount() > 0 && !confirm('還有 ' + Api.pendingCount() + ' 筆資料沒存成功，登出會遺失。確定嗎？\n' + Api.pendingCount() + ' unsaved item(s) will be lost. Sign out anyway?')) return;
+    if (canRemember) navigator.credentials.preventSilentAccess(); // 登出後下次不自動登入
     leaveApp();
   });
 
