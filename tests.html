@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>純函式測試</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px}.ok{color:#2a7a3b}.bad{color:#b4372b;font-weight:bold}li{margin:2px 0}</style>
+</head>
+<body>
+<h1>純函式測試 / Unit tests</h1>
+<p id="summary">執行中…</p>
+<ul id="list"></ul>
+<script src="js/logic.js"></script>
+<script>
+const results = [];
+function eq(name, actual, expected){
+  const pass = JSON.stringify(actual) === JSON.stringify(expected);
+  results.push({name, pass, actual, expected});
+}
+const L = Logic;
+
+// localDateStr：用當地日期，深夜也不差一天
+eq('localDateStr 補零', L.localDateStr(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+eq('localDateStr 跨年底', L.localDateStr(new Date(2026, 11, 31, 0, 1)), '2026-12-31');
+
+// parseDate
+eq('parseDate 合法', L.localDateStr(L.parseDate('2026-03-02')), '2026-03-02');
+eq('parseDate 不存在的日期', L.parseDate('2026-02-30'), null);
+eq('parseDate 格式錯', L.parseDate('2026/03/02'), null);
+eq('parseDate 空字串', L.parseDate(''), null);
+
+// addDays
+eq('addDays +1', L.addDays('2026-03-02', 1), '2026-03-03');
+eq('addDays 跨月', L.addDays('2026-01-31', 1), '2026-02-01');
+eq('addDays 跨年', L.addDays('2026-12-31', 1), '2027-01-01');
+eq('addDays 負數', L.addDays('2026-03-01', -1), '2026-02-28');
+eq('addDays 壞日期', L.addDays('xx', 1), null);
+
+// weekStartOf：週一為一週開始
+eq('weekStartOf 週一', L.weekStartOf('2026-03-02'), '2026-03-02');
+eq('weekStartOf 週三', L.weekStartOf('2026-03-04'), '2026-03-02');
+eq('weekStartOf 週日', L.weekStartOf('2026-03-08'), '2026-03-02');
+eq('weekStartOf 跨月', L.weekStartOf('2026-04-01'), '2026-03-30');
+eq('weekStartOf 壞日期', L.weekStartOf('2026-13-01'), null);
+
+// show：缺值顯示「—」，0 要保留
+eq('show null', L.show(null), '—');
+eq('show undefined', L.show(undefined), '—');
+eq('show 空字串', L.show(''), '—');
+eq('show NaN', L.show(NaN), '—');
+eq('show 0 保留', L.show(0), '0');
+eq('show 數字', L.show(62.5), '62.5');
+
+const bad = results.filter(r => !r.pass);
+document.getElementById('summary').innerHTML = bad.length
+  ? '<span class="bad">' + bad.length + ' 項失敗 / failed，共 ' + results.length + ' 項</span>'
+  : '<span class="ok">全部通過 / All passed（' + results.length + ' 項）</span>';
+document.getElementById('list').innerHTML = results.map(r =>
+  '<li class="' + (r.pass ? 'ok' : 'bad') + '">' + (r.pass ? '✓ ' : '✗ ') + r.name +
+  (r.pass ? '' : '：得到 ' + JSON.stringify(r.actual) + '，預期 ' + JSON.stringify(r.expected)) + '</li>').join('');
+</script>
+</body>
+</html>
