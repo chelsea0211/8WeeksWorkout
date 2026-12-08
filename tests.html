@@ -11,6 +11,8 @@
 <p id="summary">執行中…</p>
 <ul id="list"></ul>
 <script src="js/logic.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/plan.js"></script>
 <script>
 const results = [];
 function eq(name, actual, expected){
@@ -50,6 +52,39 @@ eq('show 空字串', L.show(''), '—');
 eq('show NaN', L.show(NaN), '—');
 eq('show 0 保留', L.show(0), '0');
 eq('show 數字', L.show(62.5), '62.5');
+
+// dayInfo
+eq('dayInfo 開始前', L.dayInfo('2026-12-14', '2026-12-13', 8), {status:'before'});
+eq('dayInfo 第一天', L.dayInfo('2026-12-14', '2026-12-14', 8), {status:'in',week:1,weekday:0,phase:0});
+eq('dayInfo 第3週', L.dayInfo('2026-12-14', '2026-12-28', 8), {status:'in',week:3,weekday:0,phase:1});
+eq('dayInfo 最後一天', L.dayInfo('2026-12-14', '2027-02-07', 8), {status:'in',week:8,weekday:6,phase:3});
+eq('dayInfo 結束後', L.dayInfo('2026-12-14', '2027-02-08', 8), {status:'after'});
+
+// 時間公式
+eq('次數型時間', L.itemSeconds({sets:3,amount:10,restSec:30}, {mode:'reps',secPerRep:3,perSide:false}), 180);
+eq('左右各做時間', L.itemSeconds({sets:2,amount:20,restSec:15}, {mode:'time',perSide:true}), 120);
+eq('量為 null 用預設', L.itemSeconds({sets:1,amount:null,restSec:0}, {mode:'time',amount:45,perSide:false}), 45);
+
+// 動作庫檢查
+const ids = Exercises.list.map(e => e.id);
+eq('動作 id 不重複', ids.length, new Set(ids).size);
+eq('每個動作中英要領各 3 句', Exercises.list.filter(e => e.cues.length !== 3 || e.cuesEn.length !== 3 || !e.name || !e.nameEn).map(e => e.id), []);
+eq('替代動作都存在', Exercises.list.filter(e => e.easierId && !Exercises.byId[e.easierId]).map(e => e.id), []);
+eq('高負荷動作都有替代', Exercises.list.filter(e => e.load === 'high' && !e.easierId).map(e => e.id), []);
+
+// 課表：每個模板、每個階段，動作存在且時間在目標 ±1.5 分鐘
+const missing = [], offTime = [], used = new Set();
+Object.entries(Plan.TEMPLATES).forEach(([key, t]) => {
+  for (let p = 0; p < 4; p++) {
+    const items = L.resolveTemplate(t, p);
+    items.forEach(i => { used.add(i.exerciseId); if (!Exercises.byId[i.exerciseId]) missing.push(key + ':' + i.exerciseId); });
+    if (missing.length) continue;
+    const min = L.planSeconds(items, Exercises.byId) / 60;
+    if (Math.abs(min - t.minutes) > 1.5) offTime.push(key + ' 階段' + (p+1) + '=' + min.toFixed(1));
+  }
+});
+eq('課表動作都在動作庫', missing, []);
+eq('課表時間符合目標（±1.5 分）', offTime, []);
 
 const bad = results.filter(r => !r.pass);
 document.getElementById('summary').innerHTML = bad.length

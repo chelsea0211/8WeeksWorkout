@@ -14,15 +14,99 @@
     window.scrollTo(0, 0);
   }
 
+  var viewDate = null;
+  var TRACKS = [
+    { key: 'foot', name: '足部', nameEn: 'Foot' },
+    { key: 'strength', name: '力量', nameEn: 'Strength' },
+    { key: 'power', name: '動力鍊＋反應', nameEn: 'Kinetic chain & reaction' }
+  ];
+  var PARTS = { w: '暖身 Warm-up', m: '主要 Main', c: '緩和 Cool-down' };
+
+  function el(tag, text, cls) {
+    var n = document.createElement(tag);
+    if (text) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+
+  function exerciseRow(item) {
+    var ex = Exercises.byId[item.exerciseId];
+    var d = el('details', '', 'ex');
+    var s = el('summary');
+    s.appendChild(el('span', ex.name, 'ex-name'));
+    s.appendChild(el('span', Logic.doseText(item, ex), 'ex-dose'));
+    s.appendChild(el('span', ex.nameEn, 'sub'));
+    d.appendChild(s);
+    var ol = el('ol');
+    ex.cues.forEach(function (c, i) {
+      var li = el('li', c);
+      li.appendChild(el('span', ex.cuesEn[i], 'sub'));
+      ol.appendChild(li);
+    });
+    d.appendChild(ol);
+    if (ex.safety) d.appendChild(el('p', '⚠ ' + ex.safety, 'note'));
+    return d;
+  }
+
+  function trackCard(track, templateKey, phase) {
+    var t = Plan.TEMPLATES[templateKey];
+    var items = Logic.resolveTemplate(t, phase);
+    var minutes = Math.round(Logic.planSeconds(items, Exercises.byId) / 60);
+    var card = el('div', '', 'card');
+    var h = el('h2', track.name + '・' + t.name + '　約 ' + minutes + ' 分');
+    h.appendChild(el('span', track.nameEn + ' · ' + t.nameEn + ' · ~' + minutes + ' min', 'sub'));
+    card.appendChild(h);
+    var part = null;
+    items.forEach(function (it) {
+      if (it.part !== part) { part = it.part; card.appendChild(el('p', PARTS[part], 'part')); }
+      card.appendChild(exerciseRow(it));
+    });
+    return card;
+  }
+
+  function renderDay() {
+    var d = Logic.parseDate(viewDate);
+    $('todayDate').textContent = viewDate + '（週' + WEEKDAYS[d.getDay()] + '）' + (viewDate === today ? '' : '・預覽');
+    var box = $('dayCards');
+    box.textContent = '';
+    var info = Logic.dayInfo(Plan.START_DATE, viewDate, Plan.WEEKS);
+    if (info.status !== 'in') {
+      var card = el('div', '', 'card');
+      card.appendChild(el('p', info.status === 'before'
+        ? '課表從 ' + Plan.START_DATE + ' 開始。 / The program starts on ' + Plan.START_DATE + '.'
+        : '8 週課表已完成。 / The 8-week program is complete.'));
+      if (info.status === 'before') {
+        var b = el('button', '預覽第 1 天 / Preview day 1');
+        b.type = 'button';
+        b.onclick = function () { viewDate = Plan.START_DATE; renderDay(); };
+        card.appendChild(b);
+      }
+      box.appendChild(card);
+      $('todayWeek').textContent = '';
+      return;
+    }
+    var phase = Plan.PHASES[info.phase];
+    $('todayWeek').textContent = '第 ' + info.week + ' 週・' + phase.name + ' / Week ' + info.week + ' · ' + phase.nameEn;
+    var day = Plan.DEFAULT_WEEK[info.weekday];
+    TRACKS.forEach(function (tr) {
+      if (day[tr.key]) box.appendChild(trackCard(tr, day[tr.key], info.phase));
+    });
+    if (!day.strength) box.appendChild(el('p', '今天是休息或打球日，只做足部輕鬆版。 / Rest or ball day: easy foot care only.', 'note'));
+  }
+
   /** 每次回到前景都重新判斷「今天」，避免跨午夜停在昨天。 */
   function refreshToday() {
-    var now = new Date();
-    var s = Logic.localDateStr(now);
+    var s = Logic.localDateStr();
     if (s === today) return;
     today = s;
-    $('todayDate').textContent = s + '（週' + WEEKDAYS[now.getDay()] + '）';
-    $('todayWeek').textContent = '本週起始 / Week of ' + Logic.weekStartOf(s);
+    viewDate = s;
+    renderDay();
   }
+
+  function moveDay(n) { viewDate = Logic.addDays(viewDate, n); renderDay(); }
+  $('prevDay').addEventListener('click', function () { moveDay(-1); });
+  $('nextDay').addEventListener('click', function () { moveDay(1); });
+  $('goToday').addEventListener('click', function () { viewDate = today; renderDay(); });
 
   function setMsg(el, text, kind) {
     el.textContent = text || '';

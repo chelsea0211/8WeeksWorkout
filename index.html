@@ -27,9 +27,12 @@
   <main id="app" hidden>
     <section id="tab-today" role="tabpanel">
       <h1><span id="todayDate"></span><span class="sub" id="todayWeek"></span></h1>
-      <div class="card"><h2>足部 10 分<span class="sub">Foot · 10 min</span></h2><p class="note">建置中 / Coming soon</p></div>
-      <div class="card"><h2>力量 10 分<span class="sub">Strength · 10 min</span></h2><p class="note">建置中 / Coming soon</p></div>
-      <div class="card"><h2>動力鍊＋反應 10 分<span class="sub">Kinetic chain &amp; reaction · 10 min</span></h2><p class="note">建置中 / Coming soon</p></div>
+      <div class="row">
+        <button id="prevDay" type="button" class="ghost" aria-label="前一天">‹ 前一天</button>
+        <button id="goToday" type="button" class="ghost">今天</button>
+        <button id="nextDay" type="button" class="ghost" aria-label="後一天">後一天 ›</button>
+      </div>
+      <div id="dayCards"></div>
     </section>
 
     <section id="tab-week" role="tabpanel" hidden>
@@ -73,6 +76,8 @@
 
 <script src="config.js"></script>
 <script src="js/logic.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/plan.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>
 </body>

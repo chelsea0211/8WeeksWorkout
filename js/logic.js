@@ -39,5 +39,44 @@
     return v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v)) ? '—' : String(v);
   }
 
-  root.Logic = { localDateStr: localDateStr, parseDate: parseDate, addDays: addDays, weekStartOf: weekStartOf, show: show };
+  /** 這一天在 8 週課表的位置。課表外回傳 { status: 'before' | 'after' }。 */
+  function dayInfo(startDate, date, weeks) {
+    var a = parseDate(startDate), b = parseDate(date);
+    if (!a || !b) return null;
+    var diff = Math.round((b - a) / 86400000);
+    if (diff < 0) return { status: 'before' };
+    if (diff >= weeks * 7) return { status: 'after' };
+    var week = Math.floor(diff / 7) + 1;
+    return { status: 'in', week: week, weekday: diff % 7, phase: Math.floor((week - 1) / 2) };
+  }
+
+  /** 把課表模板依階段（0–3）展開成項目清單。 */
+  function resolveTemplate(template, phase) {
+    function pick(v) { return Array.isArray(v) ? v[phase] : v; }
+    return template.items.map(function (r) {
+      return { exerciseId: pick(r[0]), part: r[1], sets: pick(r[2]), amount: pick(r[3]), restSec: pick(r[4]) };
+    }).filter(function (it) { return it.sets > 0; });
+  }
+
+  /** 單一項目秒數 = 組數 × (做的時間 + 休息)；左右各做 = 右 + 5 秒換邊 + 左。 */
+  function itemSeconds(item, ex) {
+    var amount = item.amount === null || item.amount === undefined ? ex.amount : item.amount;
+    var one = ex.mode === 'reps' ? amount * ex.secPerRep : amount;
+    var work = ex.perSide ? one * 2 + 5 : one;
+    return item.sets * (work + item.restSec);
+  }
+
+  function planSeconds(items, byId) {
+    return items.reduce(function (sum, it) { return sum + itemSeconds(it, byId[it.exerciseId]); }, 0);
+  }
+
+  /** 「3 組 × 每邊 8 下」之類的說明文字。 */
+  function doseText(item, ex) {
+    var amount = item.amount === null || item.amount === undefined ? ex.amount : item.amount;
+    var unit = ex.mode === 'reps' ? ' 下' : ' 秒';
+    return item.sets + ' 組 × ' + (ex.perSide ? '每邊 ' : '') + amount + unit;
+  }
+
+  root.Logic = { localDateStr: localDateStr, parseDate: parseDate, addDays: addDays, weekStartOf: weekStartOf, show: show,
+    dayInfo: dayInfo, resolveTemplate: resolveTemplate, itemSeconds: itemSeconds, planSeconds: planSeconds, doseText: doseText };
 })(typeof window !== 'undefined' ? window : globalThis);
