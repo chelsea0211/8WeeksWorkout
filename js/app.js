@@ -33,10 +33,16 @@
     var ex = Exercises.byId[item.exerciseId];
     var d = el('details', '', 'ex');
     var s = el('summary');
-    s.appendChild(el('span', ex.name, 'ex-name'));
+    s.appendChild(el('span', ex.name + (Art.ids.indexOf(ex.id) >= 0 ? '（有圖）' : ''), 'ex-name'));
     s.appendChild(el('span', Logic.doseText(item, ex), 'ex-dose'));
     s.appendChild(el('span', ex.nameEn, 'sub'));
     d.appendChild(s);
+    var art = Art.svg(ex.id);
+    if (art) {
+      var fig = el('div', '', 'art');
+      fig.innerHTML = art; // 內容只來自 art.js 的固定圖
+      d.appendChild(fig);
+    }
     var ol = el('ol');
     ex.cues.forEach(function (c, i) {
       var li = el('li', c);
