@@ -12,7 +12,7 @@
   function line(p, q, color, w, extra) {
     return '<line x1="' + f1(p[0]) + '" y1="' + f1(p[1]) + '" x2="' + f1(q[0]) + '" y2="' + f1(q[1]) + '" stroke="' + color + '" stroke-width="' + (w || 1.5) + '" stroke-linecap="round" ' + (extra || '') + '/>';
   }
-  function limb(p, q, fill, w, outline) { return line(p, q, outline || O, w + 3) + line(p, q, fill, w); }
+  function limb(p, q, fill, w, outline) { return line(p, q, outline || O, w + 3.5) + line(p, q, fill, w); }
   function circle(p, r, fill, stroke, sw) {
     return '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + r + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="' + (sw || 1.5) + '"' : '') + '/>';
   }
@@ -21,7 +21,13 @@
   }
   function dot(p) { return circle(p, 2, O); }
   function head(p) {
-    return circle(p, 9, SK, O, 1.8) + path('M' + f1(p[0] - 3) + ',' + f1(p[1] - 9) + ' q3,-5 7,-1', 'none', O, 1.6);
+    return circle(p, 10, SK, O, 2.4) + path('M' + f1(p[0] - 3) + ',' + f1(p[1] - 10) + ' q3,-5 7,-1', 'none', O, 1.6);
+  }
+  /** 上寬下窄的身體。top／bottom 是肩、臀兩端的半寬。 */
+  function trunk(hip, sh, top, bottom) {
+    var dx = sh[0] - hip[0], dy = sh[1] - hip[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    var at = function (p, w) { return f1(p[0] + nx * w) + ',' + f1(p[1] + ny * w); };
+    return path('M' + at(hip, bottom) + ' L' + at(sh, top) + ' L' + at(sh, -top) + ' L' + at(hip, -bottom) + 'Z', T, O, 2.4);
   }
   function num(p, n) {
     return circle(p, 6, 'var(--art-badge)', G, 1) + '<text x="' + f1(p[0]) + '" y="' + f1(p[1] + 3.2) + '" text-anchor="middle" font-size="9" fill="var(--art-badge-ink)" font-family="sans-serif">' + n + '</text>';
@@ -47,7 +53,7 @@
   function anchor(p) { return line([p[0], p[1] - 6], [p[0], p[1] + 6], C, 4) + circle(p, 2.5, G); }
 
   /* ---------- 全身骨架 ---------- */
-  var LEN = { torso: 36, neck: 14, thigh: 28, shin: 28, foot: 11, uarm: 19, farm: 18 };
+  var LEN = { torso: 36, neck: 15, thigh: 28, shin: 28, foot: 11, uarm: 19, farm: 18 };
   function go(p, deg, len) { var r = deg * Math.PI / 180; return [p[0] + len * Math.cos(r), p[1] + len * Math.sin(r)]; }
   function mix(a, b, t) {
     if (Array.isArray(a)) return a.map(function (v, i) { return mix(v, b[i], t); });
@@ -68,7 +74,7 @@
     j.head = go(j.sh, p.hd === undefined ? torso : p.hd, LEN.neck);
     var side = function (base, off) { return [base[0] + off, base[1]]; };
     var hipN = front ? side(j.hip, 6) : j.hip, hipF = front ? side(j.hip, -6) : side(j.hip, -3);
-    var shN = front ? side(j.sh, 8) : j.sh, shF = front ? side(j.sh, -8) : side(j.sh, -2);
+    var shN = front ? side(j.sh, 12) : j.sh, shF = front ? side(j.sh, -12) : side(j.sh, -2);
     j.hipN = hipN; j.hipF = hipF; j.shN = shN; j.shF = shF;
     j.knee = go(hipN, l[0], LEN.thigh); j.foot = go(j.knee, l[1], LEN.shin); j.toe = go(j.foot, l[2], LEN.foot);
     j.knee2 = go(hipF, l2[0], LEN.thigh); j.foot2 = go(j.knee2, l2[1], LEN.shin); j.toe2 = go(j.foot2, l2[2], LEN.foot);
@@ -77,21 +83,27 @@
     j.mid = [(j.hip[0] + j.sh[0]) / 2, (j.hip[1] + j.sh[1]) / 2];
     return j;
   }
-  var RED = { torso: ['hip', 'sh', 7], glute: ['hip', 'hip', 11], thigh: ['hipN', 'knee', 5], shin: ['knee', 'foot', 5], foot: ['foot', 'toe', 4], uarm: ['shN', 'elbow', 4], farm: ['elbow', 'hand', 4], back: ['mid', 'sh', 7] };
+  var RED = { torso: ['hip', 'sh', 7], glute: ['hip', 'hip', 11], thigh: ['hipN', 'knee', 5], shin: ['knee', 'foot', 5], foot: ['foot', 'toe', 4], uarm: ['shN', 'elbow', 5], farm: ['elbow', 'hand', 5], back: ['mid', 'sh', 7] };
 
   function figure(j, spec) {
     var front = spec.front;
     var legF = front ? L : F, armF = front ? A : F, edge = front ? O : FO;
-    var s = limb(j.hipF, j.knee2, legF, 8, edge) + limb(j.knee2, j.foot2, legF, 7, edge) + limb(j.foot2, j.toe2, legF, 5, edge)
-      + limb(j.shF, j.elbow2, armF, 5, edge) + limb(j.elbow2, j.hand2, armF, 4, edge)
-      + limb(j.hip, j.sh, T, front ? 15 : 11)
-      + head(j.head)
-      + limb(j.hipN, j.knee, L, 9) + limb(j.knee, j.foot, L, 8) + limb(j.foot, j.toe, L, 6);
+    var far = limb(j.hipF, j.knee2, legF, 9, edge) + limb(j.knee2, j.foot2, legF, 8.5, edge) + limb(j.foot2, j.toe2, legF, 7, edge)
+      + limb(j.shF, j.elbow2, armF, 7.5, edge) + limb(j.elbow2, j.hand2, armF, 7, edge);
+    var nearLeg = limb(j.hipN, j.knee, L, 9.5) + limb(j.knee, j.foot, L, 9) + limb(j.foot, j.toe, L, 7.5);
+    var chest = trunk(j.hip, j.sh, front ? 14 : 8.5, front ? 9 : 6.5) + head(j.head);
     var red = spec.r && RED[spec.r];
     var mark = red ? limb(j[red[0]], j[red[1]], R, red[2], 'none') : '';
-    var arm = red && (spec.r === 'uarm' || spec.r === 'farm');
-    s += (arm ? '' : mark) + limb(j.shN, j.elbow, A, 5) + limb(j.elbow, j.hand, A, 4.5) + (arm ? mark : '');
-    return s + dot(j.hipN) + dot(j.knee) + dot(j.foot);
+    var armRed = red && (spec.r === 'uarm' || spec.r === 'farm');
+    var nearArm = limb(j.shN, j.elbow, A, 8) + limb(j.elbow, j.hand, A, 7.5);
+    var dots = dot(j.knee) + dot(j.foot) + dot(j.elbow);
+    // 正面圖左右對稱：兩隻手都畫在身體前面；側面圖遠側肢體在身體後面
+    if (front) {
+      var farArm = limb(j.shF, j.elbow2, A, 8) + limb(j.elbow2, j.hand2, A, 7.5);
+      var farLeg = limb(j.hipF, j.knee2, L, 9.5) + limb(j.knee2, j.foot2, L, 9) + limb(j.foot2, j.toe2, L, 7.5);
+      return farLeg + nearLeg + chest + (armRed ? '' : mark) + farArm + nearArm + (armRed ? mark : '') + dots + dot(j.knee2) + dot(j.foot2) + dot(j.elbow2);
+    }
+    return far + chest + nearLeg + (armRed ? '' : mark) + nearArm + (armRed ? mark : '') + dots;
   }
 
   function clamp(p) { return [Math.max(8, Math.min(192, p[0])), Math.max(0, Math.min(128, p[1]))]; }
@@ -304,11 +316,11 @@
     rdl_rotate: { a: { f: [104, 117], t: -90, l: [88, 92, 0], l2: [90, 90, 0], a: [60, 40], a2: [30, 0] }, b: { t: -14, l2: [168, 172, 100], a: [95, 112] }, r: 'glute', m: ['hand', 14, 0], back: function () { return chair(180, -1, 80); }, n: nn(['foot', -18, -4], ['hand', 16, -4], ['mid', 0, -18]) },
 
     eye_tracking: { loop: 3, front: true, a: ext(FRONT, { a: [60, -70], a2: [95, 90] }), b: { a: [20, -110] }, r: 'farm', front_: function (j) { return line(j.hand, [j.hand[0], j.hand[1] - 7], SK, 4) + arrow([112, -4], [150, -4]) + arrow([150, 4], [112, 4]); }, n: nn(['hand', 16, 0], ['head', -22, 0], ['hand', 8, -22]) },
-    ball_toss_switch: { loop: 2, front: true, a: ext(FRONT, { h: [100, 66], l: [76, 94, 20], l2: [104, 86, 160], a: [70, -20], a2: [110, 200] }), r: 'farm', front_: function (j, t) { var u = t < 0.5 ? t * 2 : (t - 0.5) * 2; return ball(t < 0.5 ? bounce(j.hand2, j.hand, u, 27) : bounce(j.hand, j.hand2, u, 27)); }, n: nn(['foot2', -18, -4], ['hand', 18, 0], ['head', 26, -6]) },
-    two_ball_catch: { loop: 2, front: true, a: ext(FRONT, { h: [100, 66], a: [70, -20], a2: [110, 200] }), r: 'farm', front_: function (j, t) { var u = (t * 2) % 1; return ball(bounce(j.hand2, j.hand, t, 28)) + ball(bounce(j.hand, j.hand2, u, -10)); }, n: nn(['hand2', -18, 0], ['hand', 18, 0], ['head', 28, -6]) },
+    ball_toss_switch: { loop: 2, front: true, a: ext(FRONT, { h: [100, 66], l: [76, 94, 20], l2: [104, 86, 160], a: [70, -20], a2: [110, 200] }), r: 'farm', front_: function (j, t) { var u = t < 0.5 ? t * 2 : (t - 0.5) * 2; return ball(t < 0.5 ? bounce(j.hand2, j.hand, u, 8) : bounce(j.hand, j.hand2, u, 8)); }, n: nn(['foot2', -18, -4], ['hand', 18, 0], ['head', 26, -6]) },
+    two_ball_catch: { loop: 2, front: true, a: ext(FRONT, { h: [100, 66], a: [70, -20], a2: [110, 200] }), r: 'farm', front_: function (j, t) { var u = (t * 2) % 1; return ball(bounce(j.hand2, j.hand, t, 8)) + ball(bounce(j.hand, j.hand2, u, -10)); }, n: nn(['hand2', -18, 0], ['hand', 18, 0], ['head', 28, -6]) },
     wall_ball: { loop: 1.8, a: { f: [70, 117], l: [74, 96, 0], l2: [104, 98, 0], a: [40, -20], a2: [90, 60] }, r: 'farm', back: function () { return wall(176); }, front_: function (j, t) { var p = [171, 42]; return ball(t < 0.5 ? bounce(j.hand, p, t * 2, 12) : bounce(p, j.hand, t * 2 - 1, 8)); }, n: nn(['foot2', -16, -4], ['hand', 4, 18], ['foot', 18, -4]) },
     single_leg_catch: { loop: 1.8, front: true, a: ext(FRONT, { l: [88, 90, 20], l2: [112, 60, 160], a: [70, -30], a2: [110, 210] }), r: 'foot', back: function () { return wall(40); }, front_: function (j, t) { var mid = [100, j.hand[1] - 6]; return ball(t < 0.5 ? bounce(mid, [146, 8], t * 2, 6) : bounce([146, 8], mid, t * 2 - 1, 6)); }, n: nn(['foot2', -22, 0], ['hand', 18, 0], ['foot', 18, -4]) },
-    catch_rotate: { loop: 3, front: true, a: ext(FRONT, { h: [92, 70], l: [66, 96, 20], l2: [108, 82, 160], a: [70, -20], a2: [110, 200] }), b: { h: [108, 70], l: [72, 98, 20], l2: [114, 84, 160] }, r: 'torso', front_: function (j, t) { return ball(bounce(j.hand2, j.hand, t, 27)); }, n: nn(['foot2', -18, -4], ['hand', 18, 0], ['head', -28, -4]) },
+    catch_rotate: { loop: 3, front: true, a: ext(FRONT, { h: [92, 70], l: [66, 96, 20], l2: [108, 82, 160], a: [70, -20], a2: [110, 200] }), b: { h: [108, 70], l: [72, 98, 20], l2: [114, 84, 160] }, r: 'torso', front_: function (j, t) { return ball(bounce(j.hand2, j.hand, t, 8)); }, n: nn(['foot2', -18, -4], ['hand', 18, 0], ['head', -28, -4]) },
 
     grip_squeeze: null, wrist_extension: null, finger_spread: null, clamshell: null, glute_bridge: null
   };
@@ -325,8 +337,8 @@
     var sh = [44, 108], hip = [96 - 2 * t, 110 - 30 * t], ank = [146, 111], k = kneeAt(hip, ank, 43, 40);
     return wrap('0 -10 200 142', floor()
       + limb([hip[0], hip[1] - 2], [k[0] - 7, k[1] - 1], F, 7, FO) + limb([k[0] - 7, k[1] - 1], [139, 111], F, 6, FO) + limb([139, 111], [154, 114], F, 4, FO)
-      + head([25, 107]) + limb(sh, hip, T, 12) + (t > 0.6 ? limb([hip[0] - 5, hip[1] + 3], [hip[0] + 4, hip[1] - 1], R, 12, 'none') : '')
-      + limb(hip, k, L, 10) + limb(k, ank, L, 8) + limb(ank, [162, 115], L, 5) + limb([48, 111], [74, 114], A, 5) + limb([74, 114], [100, 115], A, 4)
+      + head([24, 106]) + trunk(hip, sh, 8, 6) + (t > 0.6 ? limb([hip[0] - 5, hip[1] + 3], [hip[0] + 4, hip[1] - 1], R, 12, 'none') : '')
+      + limb(hip, k, L, 10) + limb(k, ank, L, 8) + limb(ank, [162, 115], L, 5) + limb([48, 111], [74, 114], A, 7.5) + limb([74, 114], [100, 115], A, 7)
       + dot(hip) + dot(k) + dot(ank) + arrow([112, 104], [112, 86]) + num([158, 100], 1) + num([82, 68], 2) + num([56, 86], 3));
   }
   /** 蚌殼：側躺，腳跟併攏，上面的膝蓋打開。 */
@@ -334,7 +346,7 @@
     var hip = [96, 100], heel = [128, 112], knee = [132, 100 - 34 * t];
     return wrap('0 -10 200 142', floor()
       + limb(hip, [134, 108], F, 9, FO) + limb([134, 108], heel, F, 7, FO)
-      + limb([50, 104], hip, T, 12) + head([34, 102]) + limb([50, 106], [30, 116], A, 5) + limb([52, 100], [78, 112], A, 4.5)
+      + trunk(hip, [50, 104], 8.5, 6.5) + head([33, 101]) + limb([50, 106], [30, 116], A, 7.5) + limb([52, 100], [78, 112], A, 7)
       + limb(hip, knee, L, 9) + limb(knee, heel, L, 8) + limb(heel, [142, 114], L, 6) + limb(hip, [110, 100 - 11 * t], R, 7, 'none')
       + band([134, 108], knee) + dot(hip) + dot(knee) + dot(heel) + arrow([150, 96], [150, 66])
       + num([144, 118], 1) + num([150, 52], 2) + num([84, 80], 3));
